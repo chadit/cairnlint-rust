@@ -5,9 +5,9 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
 
 | Finding | Where | Declines | Disposition | State | Last answer |
 | --- | --- | --- | --- | --- | --- |
-| [`src-stringified-error-rs-530024fc4f5c`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145118) | src/stringified_error.rs:97<br>    let borrows = error_ty.walk().any(\|arg\| arg.as_region().is_some()); | 0 | open | unresolved |  |
-| [`src-stringified-error-rs-b5cb6aa3e622`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145092) | src/stringified_error.rs:129<br>    if trait_method.is_local() { | 0 | open | unresolved |  |
-| [`src-stringified-error-rs-f75edf49db15`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145128) | src/stringified_error.rs:138<br>        .walk() | 0 | open | unresolved |  |
+| [`src-stringified-error-rs-530024fc4f5c`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145118) | src/stringified_error.rs:97<br>    let borrows = error_ty.walk().any(\|arg\| arg.as_region().is_some()); | 0 | accepted | unresolved | The UI cases distinguish borrowed errors from static sources. |
+| [`src-stringified-error-rs-b5cb6aa3e622`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145092) | src/stringified_error.rs:129<br>    if trait_method.is_local() { | 0 | accepted | unresolved | The associated constant no longer triggers a function signature lookup. |
+| [`src-stringified-error-rs-f75edf49db15`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145128) | src/stringified_error.rs:138<br>        .walk() | 0 | accepted | unresolved | A String on the success side no longer suppresses the warning. |
 
 <details>
 <summary>Machine-readable state, read by the review scripts</summary>
@@ -20,19 +20,19 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "appealed": false,
       "arbiter_side": "",
       "blocked": 0,
-      "closed_at": "",
+      "closed_at": "2026-12-17T02:30:26.652389+00:00",
       "comment_id": 4956145118,
       "declines": 0,
       "line": 97,
       "path": "src/stringified_error.rs",
       "quote": "    let borrows = error_ty.walk().any(|arg| arg.as_region().is_some());",
       "raised_at": "4ae58b24224bb0eec01ff0f894692f3fca17b8a0",
-      "reason": "",
+      "reason": "The UI cases distinguish borrowed errors from static sources.",
       "recovered": false,
       "resolved": false,
       "resolved_at": "",
       "resolved_by": "",
-      "status": "open",
+      "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87FV9sM",
       "url": "https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145118"
     },
@@ -41,19 +41,19 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "appealed": false,
       "arbiter_side": "",
       "blocked": 0,
-      "closed_at": "",
+      "closed_at": "2026-12-17T02:30:26.652418+00:00",
       "comment_id": 4956145092,
       "declines": 0,
       "line": 129,
       "path": "src/stringified_error.rs",
       "quote": "    if trait_method.is_local() {",
       "raised_at": "4ae58b24224bb0eec01ff0f894692f3fca17b8a0",
-      "reason": "",
+      "reason": "The associated constant no longer triggers a function signature lookup.",
       "recovered": false,
       "resolved": false,
       "resolved_at": "",
       "resolved_by": "",
-      "status": "open",
+      "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87FV9r4",
       "url": "https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145092"
     },
@@ -62,19 +62,19 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "appealed": false,
       "arbiter_side": "",
       "blocked": 0,
-      "closed_at": "",
+      "closed_at": "2026-12-17T02:30:26.652436+00:00",
       "comment_id": 4956145128,
       "declines": 0,
       "line": 138,
       "path": "src/stringified_error.rs",
       "quote": "        .walk()",
       "raised_at": "4ae58b24224bb0eec01ff0f894692f3fca17b8a0",
-      "reason": "",
+      "reason": "A String on the success side no longer suppresses the warning.",
       "recovered": false,
       "resolved": false,
       "resolved_at": "",
       "resolved_by": "",
-      "status": "open",
+      "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87FV9sV",
       "url": "https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145128"
     }
