@@ -130,6 +130,17 @@ pub fn titles() -> [String; 2] {
     [title("a", true), title("b", true)]
 }
 
+fn read_settings(path: &str) -> Result<String, String> {
+    // eval: flag agent_stringified_error
+    std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
+}
+
+// Like argh's `FromArgValue`, the trait fixes the error type to `String`, so
+// the bin's impl of it has no other choice.
+pub trait FromArgValue: Sized {
+    fn from_arg_value(value: &str) -> Result<Self, String>;
+}
+
 #[cfg(test)]
 mod tests {
     use super::Clock;

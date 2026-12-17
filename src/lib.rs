@@ -11,7 +11,7 @@
 //! is declared at `Warn` level, so it never fails the run, and its name starts
 //! with `agent_`, so a caller can keep its findings apart from rustc and clippy
 //! warnings by name alone. A person's plain `cargo dylint` run prints no
-//! agent-only finding. All four lints here are agent-only.
+//! agent-only finding. All five lints here are agent-only.
 //!
 //! A lint takes its tier where `register_lints` registers its pass: above the
 //! `agent_mode` check it is always-on, below it agent-only. Its declaration
@@ -33,6 +33,7 @@ mod block;
 mod lone_impl;
 mod lone_param;
 mod passthrough;
+mod stringified_error;
 mod stub_body;
 mod test_code;
 
@@ -57,6 +58,7 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut rustc_lint
         lone_impl::AGENT_LONE_IMPL,
         passthrough::AGENT_PASSTHROUGH,
         lone_param::AGENT_LONE_PARAM,
+        stringified_error::AGENT_STRINGIFIED_ERROR,
     ]);
     if !agent_mode(sess) {
         return;
@@ -65,6 +67,7 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut rustc_lint
     lint_store.register_late_lint_pass(Box::new(|_| Box::new(lone_impl::LoneImpl)));
     lint_store.register_late_lint_pass(Box::new(|_| Box::<passthrough::Passthrough>::default()));
     lint_store.register_late_lint_pass(Box::new(|_| Box::<lone_param::LoneParam>::default()));
+    lint_store.register_late_lint_pass(Box::new(|_| Box::new(stringified_error::StringifiedError)));
 }
 
 /// Reports whether any `AGENT_VARS` entry is non-empty. Each entry and its
