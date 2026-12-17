@@ -10,7 +10,7 @@ use std::str::FromStr;
 use std::sync::Mutex;
 use std::thread::JoinHandle;
 
-use arg_value::FromArgValue;
+use arg_value::{FromArgValue, NormalizeArg, ParsePort};
 
 fn start_capture(path: &str) -> Result<fs::File, String> {
     let writer = fs::File::create(path)
@@ -79,6 +79,22 @@ impl FromArgValue for ArgPort {
     }
 }
 
+impl NormalizeArg for ArgPort {
+    type Err = String;
+
+    fn normalize(value: &str) -> Result<String, Self::Err> {
+        value
+            .parse::<u16>()
+            .map(|port| port.to_string())
+            .map_err(|error| error.to_string())
+    }
+}
+
+impl ParsePort for ArgPort {
+    const PARSE: fn(&str) -> Result<u16, String> =
+        |value| value.parse::<u16>().map_err(|error| error.to_string());
+}
+
 fn entries(state: &Mutex<HashMap<String, u32>>) -> Result<usize, String> {
     let map = state.lock().map_err(|e| format!("lock poisoned: {e}"))?;
     Ok(map.len())
@@ -104,6 +120,30 @@ fn parse_level(text: &str) -> Result<u8, String> {
 fn parse_retries(text: &str) -> Result<u8, String> {
     text.parse::<u8>()
         .map_err(|e| format!("retries must be a small number"))
+}
+
+fn generic_error<E: std::error::Error>(parsed: Result<u16, E>) -> Result<u16, String> {
+    parsed.map_err(|error| error.to_string())
+}
+
+fn static_error<E: std::error::Error + 'static>(parsed: Result<u16, E>) -> Result<u16, String> {
+    parsed.map_err(|error| error.to_string())
+}
+
+fn borrowed_error(parsed: Result<u16, &std::num::ParseIntError>) -> Result<u16, String> {
+    parsed.map_err(|error| error.to_string())
+}
+
+fn static_reference(parsed: Result<u16, &'static std::num::ParseIntError>) -> Result<u16, String> {
+    parsed.map_err(|error| error.to_string())
+}
+
+trait PortReader {
+    fn read(&self) -> Result<u16, &'static std::num::ParseIntError>;
+}
+
+fn read_port(reader: &impl PortReader) -> Result<u16, String> {
+    reader.read().map_err(|error| error.to_string())
 }
 
 fn main() {}

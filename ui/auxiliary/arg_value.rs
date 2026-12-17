@@ -4,3 +4,13 @@
 pub trait FromArgValue: Sized {
     fn from_arg_value(value: &str) -> Result<Self, String>;
 }
+
+pub trait NormalizeArg {
+    type Err;
+
+    fn normalize(value: &str) -> Result<String, Self::Err>;
+}
+
+pub trait ParsePort {
+    const PARSE: fn(&str) -> Result<u16, String>;
+}

@@ -33,5 +33,35 @@ warning: this `map_err` closure turns `std::num::ParseIntError` into a `String`,
 LL |             .map_err(|e| format!("invalid width {value}: {e}"))
    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-warning: 5 warnings emitted
+warning: this `map_err` closure turns `std::num::ParseIntError` into a `String`, which drops it as the error's source; keep it in a field marked `#[source]` or `#[from]`
+  --> $DIR/stringified_error.rs:89:22
+   |
+LL |             .map_err(|error| error.to_string())
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this `map_err` closure turns `std::num::ParseIntError` into a `String`, which drops it as the error's source; keep it in a field marked `#[source]` or `#[from]`
+  --> $DIR/stringified_error.rs:95:46
+   |
+LL |         |value| value.parse::<u16>().map_err(|error| error.to_string());
+   |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this `map_err` closure turns `E` into a `String`, which drops it as the error's source; keep it in a field marked `#[source]` or `#[from]`
+  --> $DIR/stringified_error.rs:130:20
+   |
+LL |     parsed.map_err(|error| error.to_string())
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this `map_err` closure turns `&'static std::num::ParseIntError` into a `String`, which drops it as the error's source; keep it in a field marked `#[source]` or `#[from]`
+  --> $DIR/stringified_error.rs:138:20
+   |
+LL |     parsed.map_err(|error| error.to_string())
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this `map_err` closure turns `&'static std::num::ParseIntError` into a `String`, which drops it as the error's source; keep it in a field marked `#[source]` or `#[from]`
+  --> $DIR/stringified_error.rs:146:27
+   |
+LL |     reader.read().map_err(|error| error.to_string())
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: 10 warnings emitted
 
