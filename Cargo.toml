@@ -1,7 +1,7 @@
 [package]
 name = "cairnlint_rust"
 version = "0.1.0"
-description = "Agent-tier heuristic lints for Rust, loaded through Dylint"
+description = "Heuristic lints for Rust, loaded through Dylint, in two tiers: always-on lints that fail every run, and agent-only lints that report when an AI coding tool runs the check"
 edition = "2024"
 publish = false
 

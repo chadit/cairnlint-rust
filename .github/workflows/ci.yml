@@ -20,9 +20,10 @@ jobs:
       - run: rustup toolchain install && rustup component add clippy rustfmt
       # The UI tests link through dylint-link, and the eval in tests/eval.rs runs
       # the library through cargo-dylint. Both install outside the checkout so
-      # the repo's linker setting doesn't point at the tool being built, and they
-      # float because the runner discards them with the job.
-      - run: cargo install --locked cargo-dylint dylint-link
+      # the repo's linker setting doesn't point at the tool being built. Both
+      # stay on the Dylint release Cargo.toml pins, at least three days old;
+      # `make update-deps` moves them together.
+      - run: cargo install --locked cargo-dylint@6.4.0 dylint-link@6.4.0
         working-directory: ${{ runner.temp }}
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings

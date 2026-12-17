@@ -1,7 +1,9 @@
 //! End-to-end eval: the installed `cargo dylint` loads this library by path
 //! and checks the fixture crate in `testdata/eval/` with the arguments dotai's lint.sh
 //! passes. The findings must match the fixture's `// eval:` markers exactly.
-//! Both tests are ignored because plain `cargo test` cannot assume an
+//! Every run unsets the agent-mode variables and sets `CAIRNLINT_AGENT` only
+//! when it wants agent mode, so the caller's own environment decides nothing.
+//! The tests are ignored because plain `cargo test` cannot assume an
 //! installed cargo-dylint; `make eval` runs them, and CI runs `make test`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,6 +14,10 @@ use std::process::{Command, Output};
 
 use cargo_metadata::diagnostic::DiagnosticLevel;
 use cargo_metadata::{CompilerMessage, Message, Target};
+
+// The library is a cdylib, which a test cannot link, so its variable list is
+// included rather than imported.
+include!("../src/agent_vars.rs");
 
 /// The fixture crate, relative to the repository root. dotai's lint.sh skips
 /// any `testdata` path, so its must-flag code does not fail the owner's lint.
@@ -98,7 +104,7 @@ fn cargo_dylint_reports_exactly_the_flagged_lines() {
         .filter(|marker| marker.expect == Expect::Flag)
         .map(|marker| marker.finding)
         .collect();
-    let reported = reported_findings(&lints);
+    let reported = reported_findings(&lints, Mode::Agent);
     let lost: Vec<String> = expected
         .difference(&reported)
         .map(ToString::to_string)
@@ -115,17 +121,63 @@ fn cargo_dylint_reports_exactly_the_flagged_lines() {
     );
 }
 
+/// The three runs share one target directory and nothing cleans it between
+/// them, so a check result cached in one mode and replayed in the other fails
+/// here.
+#[test]
+#[ignore = "needs cargo-dylint; run `make eval`"]
+fn agent_lints_report_only_in_agent_mode() {
+    let lints = library_lints();
+    let unset = reported_findings(&lints, Mode::Person);
+    let set = reported_findings(&lints, Mode::Agent);
+    let unset_again = reported_findings(&lints, Mode::Person);
+    assert!(
+        unset.is_empty(),
+        "findings with every agent variable unset:\n{}",
+        lines(&unset)
+    );
+    assert!(
+        !set.is_empty(),
+        "no findings with CAIRNLINT_AGENT=1 on a fixture marked `flag`"
+    );
+    assert!(
+        unset_again.is_empty(),
+        "findings after unsetting every agent variable again:\n{}",
+        lines(&unset_again)
+    );
+}
+
+fn lines(findings: &BTreeSet<Finding>) -> String {
+    findings
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Who `cargo dylint` should take the caller to be.
+#[derive(Clone, Copy)]
+enum Mode {
+    Person,
+    Agent,
+}
+
 fn repo_root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
 }
 
 /// Runs `cargo dylint` from the repository root. A missing cargo-dylint fails
 /// the test rather than skipping it, because a skipped eval reads as a pass.
-fn cargo_dylint(args: &[&str]) -> Output {
-    let output = Command::new("cargo")
-        .arg("dylint")
-        .args(args)
-        .current_dir(repo_root())
+fn cargo_dylint(args: &[&str], mode: Mode) -> Output {
+    let mut command = Command::new("cargo");
+    command.arg("dylint").args(args).current_dir(repo_root());
+    for name in AGENT_VARS {
+        command.env_remove(name);
+    }
+    if let Mode::Agent = mode {
+        command.env("CAIRNLINT_AGENT", "1");
+    }
+    let output = command
         .output()
         .unwrap_or_else(|error| panic!("could not run cargo: {error}"));
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -139,7 +191,8 @@ fn cargo_dylint(args: &[&str]) -> Output {
 /// Reads the lint names from the built library, so a lint added to
 /// `register_lints` shows up here without anyone updating a list.
 fn library_lints() -> BTreeSet<String> {
-    let output = cargo_dylint(&["list", "--path", "."]);
+    // Every lint is declared in either mode, so the list does not depend on it.
+    let output = cargo_dylint(&["list", "--path", "."], Mode::Person);
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
         output.status.success(),
@@ -161,18 +214,21 @@ fn library_lints() -> BTreeSet<String> {
     lints
 }
 
-fn reported_findings(lints: &BTreeSet<String>) -> BTreeSet<Finding> {
+fn reported_findings(lints: &BTreeSet<String>, mode: Mode) -> BTreeSet<Finding> {
     let manifest = format!("{FIXTURE}/Cargo.toml");
-    let output = cargo_dylint(&[
-        "--path",
-        ".",
-        "--manifest-path",
-        &manifest,
-        "--",
-        "--all-targets",
-        "--all-features",
-        "--message-format=json",
-    ]);
+    let output = cargo_dylint(
+        &[
+            "--path",
+            ".",
+            "--manifest-path",
+            &manifest,
+            "--",
+            "--all-targets",
+            "--all-features",
+            "--message-format=json",
+        ],
+        mode,
+    );
     let mut reports = Reports::default();
     for message in Message::parse_stream(output.stdout.as_slice()) {
         reports.record(
