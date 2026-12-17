@@ -13,4 +13,6 @@ pub trait NormalizeArg {
 
 pub trait ParsePort {
     const PARSE: fn(&str) -> Result<u16, String>;
+
+    fn parse_optional(value: &str) -> Option<Result<u16, String>>;
 }

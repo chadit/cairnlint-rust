@@ -20,14 +20,16 @@
 use clippy_utils::diagnostics::span_lint_hir;
 use clippy_utils::macros::root_macro_call;
 use clippy_utils::res::{MaybeDef, MaybeResPath};
-use clippy_utils::ty::implements_trait;
+use clippy_utils::ty::{implements_trait, option_arg_ty};
 use clippy_utils::visitors::is_local_used;
 use clippy_utils::{fn_def_id_with_node_args, peel_blocks, sym};
 use rustc_attr_ir::lang_items::LangItem;
 use rustc_hir::def::DefKind;
 use rustc_hir::{Expr, ExprKind, HirId, PatKind};
 use rustc_lint::{LateContext, LateLintPass, declare_lint, declare_lint_pass};
-use rustc_middle::ty::outlives::{Component, push_outlives_components};
+use rustc_middle::ty::outlives::{
+    Component, declared_bounds_from_definition, push_outlives_components,
+};
 use rustc_middle::ty::{self, CallerBoundsIterator, Ty, TypeVisitableExt};
 
 use crate::test_code::is_test_code;
@@ -89,19 +91,20 @@ fn result_error<'tcx>(cx: &LateContext<'tcx>, returned: Ty<'tcx>) -> Option<Ty<'
 }
 
 fn keepable_error<'tcx>(cx: &LateContext<'tcx>, receiver: &Expr<'_>) -> Option<Ty<'tcx>> {
-    let mut error_ty = result_error(cx, cx.typeck_results().expr_ty(receiver))?;
+    let error_ty = result_error(cx, cx.typeck_results().expr_ty(receiver))?;
     let error_trait = cx.tcx.get_diagnostic_item(sym::Error)?;
     if !implements_trait(cx, error_ty, error_trait, &[]) {
         return None;
     }
-    if error_ty.has_erased_regions() {
-        let declared = result_error(cx, declared_receiver(cx, receiver)?)?;
-        if cx.tcx.erase_and_anonymize_regions(declared) != error_ty {
-            return None;
-        }
-        error_ty = declared;
+    if is_static_error(cx, error_ty) {
+        return Some(error_ty);
     }
-    is_static_error(cx, error_ty).then_some(error_ty)
+    if !error_ty.has_erased_regions() {
+        return None;
+    }
+    let declared = result_error(cx, declared_receiver(cx, receiver)?)?;
+    (cx.tcx.erase_and_anonymize_regions(declared) == error_ty && is_static_error(cx, declared))
+        .then_some(declared)
 }
 
 // Type checking gives a borrowed reference and a static one the same region.
@@ -136,7 +139,12 @@ fn is_static_error<'tcx>(cx: &LateContext<'tcx>, error: Ty<'tcx>) -> bool {
         let required = match component {
             Component::Region(region) => return region.is_static(),
             Component::Param(parameter) => Ty::new_param(cx.tcx, parameter.index, parameter.name),
-            Component::Alias(rigidity, alias) => Ty::new_alias(cx.tcx, rigidity, alias),
+            Component::Alias(rigidity, alias) => {
+                if declared_bounds_from_definition(cx.tcx, alias).any(|region| region.is_static()) {
+                    return true;
+                }
+                Ty::new_alias(cx.tcx, rigidity, alias)
+            }
             _ => return false,
         };
         cx.param_env
@@ -186,5 +194,6 @@ fn trait_requires_string(cx: &LateContext<'_>, hir_id: HirId) -> bool {
         .skip_norm_wip()
         .output()
         .skip_binder();
+    let output = option_arg_ty(cx, output).unwrap_or(output);
     result_error(cx, output).is_some_and(|error| error.is_lang_item(cx, LangItem::String))
 }

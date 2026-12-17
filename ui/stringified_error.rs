@@ -93,6 +93,10 @@ impl NormalizeArg for ArgPort {
 impl ParsePort for ArgPort {
     const PARSE: fn(&str) -> Result<u16, String> =
         |value| value.parse::<u16>().map_err(|error| error.to_string());
+
+    fn parse_optional(value: &str) -> Option<Result<u16, String>> {
+        Some(value.parse::<u16>().map_err(|error| error.to_string()))
+    }
 }
 
 fn entries(state: &Mutex<HashMap<String, u32>>) -> Result<usize, String> {
@@ -144,6 +148,22 @@ trait PortReader {
 
 fn read_port(reader: &impl PortReader) -> Result<u16, String> {
     reader.read().map_err(|error| error.to_string())
+}
+
+fn read(value: &str) -> Result<u16, impl std::error::Error + 'static> {
+    value.parse::<u16>()
+}
+
+fn opaque_static_error(value: &str) -> Result<u16, String> {
+    read(value).map_err(|error| error.to_string())
+}
+
+fn borrowed_failure(error: &std::num::ParseIntError) -> Result<u16, impl std::error::Error + '_> {
+    Err(error)
+}
+
+fn opaque_borrowed_error(error: &std::num::ParseIntError) -> Result<u16, String> {
+    borrowed_failure(error).map_err(|error| error.to_string())
 }
 
 fn main() {}
