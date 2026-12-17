@@ -1,0 +1,86 @@
+<!-- dotai-review-ledger -->
+## Review ledger
+
+What each finding on this PR was answered with. A finding declined 2 times goes to an arbiter and is not raised again by either side. A finding the worker agreed with but was refused an operation for goes back to it, and to you after 2 refusals. Resolve a thread to close its finding. A settled finding leaves this file 14 days after it closed.
+
+| Finding | Where | Declines | Disposition | State | Last answer |
+| --- | --- | --- | --- | --- | --- |
+| [`src-stringified-error-rs-530024fc4f5c`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145118) | src/stringified_error.rs:97<br>    let borrows = error_ty.walk().any(\|arg\| arg.as_region().is_some()); | 0 | open | unresolved |  |
+| [`src-stringified-error-rs-b5cb6aa3e622`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145092) | src/stringified_error.rs:129<br>    if trait_method.is_local() { | 0 | open | unresolved |  |
+| [`src-stringified-error-rs-f75edf49db15`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145128) | src/stringified_error.rs:138<br>        .walk() | 0 | open | unresolved |  |
+
+<details>
+<summary>Machine-readable state, read by the review scripts</summary>
+
+```json
+{
+  "findings": {
+    "src-stringified-error-rs-530024fc4f5c": {
+      "anchor": "src/stringified_error.rs:9fbfdff185c3a40c",
+      "appealed": false,
+      "arbiter_side": "",
+      "blocked": 0,
+      "closed_at": "",
+      "comment_id": 4956145118,
+      "declines": 0,
+      "line": 97,
+      "path": "src/stringified_error.rs",
+      "quote": "    let borrows = error_ty.walk().any(|arg| arg.as_region().is_some());",
+      "raised_at": "4ae58b24224bb0eec01ff0f894692f3fca17b8a0",
+      "reason": "",
+      "recovered": false,
+      "resolved": false,
+      "resolved_at": "",
+      "resolved_by": "",
+      "status": "open",
+      "thread_id": "PRRT_kwDOV0wAQ87FV9sM",
+      "url": "https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145118"
+    },
+    "src-stringified-error-rs-b5cb6aa3e622": {
+      "anchor": "src/stringified_error.rs:e3658679b5a2a5bf",
+      "appealed": false,
+      "arbiter_side": "",
+      "blocked": 0,
+      "closed_at": "",
+      "comment_id": 4956145092,
+      "declines": 0,
+      "line": 129,
+      "path": "src/stringified_error.rs",
+      "quote": "    if trait_method.is_local() {",
+      "raised_at": "4ae58b24224bb0eec01ff0f894692f3fca17b8a0",
+      "reason": "",
+      "recovered": false,
+      "resolved": false,
+      "resolved_at": "",
+      "resolved_by": "",
+      "status": "open",
+      "thread_id": "PRRT_kwDOV0wAQ87FV9r4",
+      "url": "https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145092"
+    },
+    "src-stringified-error-rs-f75edf49db15": {
+      "anchor": "src/stringified_error.rs:b88b90ba5b78a9b2",
+      "appealed": false,
+      "arbiter_side": "",
+      "blocked": 0,
+      "closed_at": "",
+      "comment_id": 4956145128,
+      "declines": 0,
+      "line": 138,
+      "path": "src/stringified_error.rs",
+      "quote": "        .walk()",
+      "raised_at": "4ae58b24224bb0eec01ff0f894692f3fca17b8a0",
+      "reason": "",
+      "recovered": false,
+      "resolved": false,
+      "resolved_at": "",
+      "resolved_by": "",
+      "status": "open",
+      "thread_id": "PRRT_kwDOV0wAQ87FV9sV",
+      "url": "https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145128"
+    }
+  },
+  "schema": "dotai.review_ledger.v2"
+}
+```
+
+</details>
