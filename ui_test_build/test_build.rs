@@ -73,10 +73,20 @@ impl Holder {
     }
 }
 
+fn read_input(path: &str) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
+}
+
 #[test]
 fn labels_twice() {
     assert_eq!(label("a", true), "A");
     assert_eq!(label("b", true), "B");
+}
+
+#[test]
+fn missing_input_fails() {
+    let read = std::fs::read_to_string("missing").map_err(|e| format!("read missing: {e}"));
+    assert!(read.is_err());
 }
 
 #[cfg(test)]
@@ -108,6 +118,10 @@ mod tests {
         fn load(&self, id: &str) -> usize {
             self.inner.load(id)
         }
+    }
+
+    fn read_input(path: &str) -> Result<String, String> {
+        std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
     }
 
     fn titled(name: &str, strict: bool) -> String {

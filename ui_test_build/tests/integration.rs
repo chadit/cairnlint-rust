@@ -26,6 +26,10 @@ impl Holder {
     }
 }
 
+fn read_input(path: &str) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
+}
+
 #[test]
 fn fixture_starts_clean() {
     assert!(fixture(1).is_ok());

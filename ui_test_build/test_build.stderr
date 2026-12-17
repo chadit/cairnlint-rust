@@ -20,6 +20,14 @@ warning: `fixture` returns without doing the work its signature implies: a one-l
 LL | fn fixture(id: u32) -> Result<(), String> {
    |    ^^^^^^^
 
+warning: this `map_err` closure turns `std::io::Error` into a `String`, which drops it as the error's source; keep it in a field marked `#[source]` or `#[from]`
+  --> $DIR/test_build.rs:77:43
+   |
+LL |     std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
+   |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(agent_stringified_error)]` on by default
+
 warning: type `Holder` wraps one field and its only method forwards; callers can hold the wrapped value directly
   --> $DIR/test_build.rs:66:8
    |
@@ -36,5 +44,5 @@ LL | fn label(name: &str, strict: bool) -> String {
    |
    = note: `#[warn(agent_lone_param)]` on by default
 
-warning: 5 warnings emitted
+warning: 6 warnings emitted
 
