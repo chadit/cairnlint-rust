@@ -5,7 +5,7 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
 
 | Finding | Where | Declines | Disposition | State | Last answer |
 | --- | --- | --- | --- | --- | --- |
-| [`src-stringified-error-rs-410e77e7e83a`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956530326) | src/stringified_error.rs:139<br>            Component::Alias(rigidity, alias) => Ty::new_alias(cx.tcx, rigidity, alias), | 0 | open | unresolved |  |
+| [`src-stringified-error-rs-410e77e7e83a`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956530326) | src/stringified_error.rs:139<br>            Component::Alias(rigidity, alias) => Ty::new_alias(cx.tcx, rigidity, alias), | 0 | accepted | resolved (reviewer) |  |
 | [`src-stringified-error-rs-530024fc4f5c`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145118) | src/stringified_error.rs:97<br>    let borrows = error_ty.walk().any(\|arg\| arg.as_region().is_some()); | 0 | accepted | resolved (reviewer) | The UI cases distinguish borrowed errors from static sources. |
 | [`src-stringified-error-rs-84e47bf8c0ec`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956530345) | src/stringified_error.rs:189<br>    result_error(cx, output).is_some_and(\|error\| error.is_lang_item(cx, LangItem::String)) | 0 | open | unresolved |  |
 | [`src-stringified-error-rs-b5cb6aa3e622`](https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956145092) | src/stringified_error.rs:129<br>    if trait_method.is_local() { | 0 | accepted | resolved (reviewer) | The associated constant no longer triggers a function signature lookup. |
@@ -22,7 +22,7 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "appealed": false,
       "arbiter_side": "",
       "blocked": 0,
-      "closed_at": "",
+      "closed_at": "2026-12-17T17:57:43.334641+00:00",
       "comment_id": 4956530326,
       "declines": 0,
       "line": 139,
@@ -31,10 +31,10 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "raised_at": "2182ff76df42ce1a450d144c36d970f7b85c8874",
       "reason": "",
       "recovered": false,
-      "resolved": false,
-      "resolved_at": "",
-      "resolved_by": "",
-      "status": "open",
+      "resolved": true,
+      "resolved_at": "6a1201d7096753b04172a967dd4f0894e88fe616",
+      "resolved_by": "reviewer",
+      "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87FW1m1",
       "url": "https://github.com/chadit/cairnlint-rust/pull/2#discussion_r4956530326"
     },
