@@ -6,9 +6,9 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
 | Finding | Where | Declines | Disposition | State | Last answer |
 | --- | --- | --- | --- | --- | --- |
 | [`src-intermediate-collect-rs-007ed0cd32ee`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035903091) | src/intermediate_collect.rs:225<br>            Some("sum" \| "product") if self.lends_items && vec_args.type_at(0) == self.vec_iter => { | 0 | accepted | resolved (reviewer) | The lint checks the owned item type after adapters that preserve the borrowed item type. |
-| [`src-intermediate-collect-rs-5bdc622c4fb6`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5036272727) | src/intermediate_collect.rs:232<br>                    && get_iterator_item_ty(cx, vec_args.type_at(0)) | 0 | open | unresolved |  |
+| [`src-intermediate-collect-rs-5bdc622c4fb6`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5036272727) | src/intermediate_collect.rs:232<br>                    && get_iterator_item_ty(cx, vec_args.type_at(0)) | 0 | accepted | unresolved | The reduction check keeps the result type and replaces the whole receiver with the original iterator. |
 | [`src-intermediate-collect-rs-67bbef57499e`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035608951) | src/intermediate_collect.rs:215<br>        let vec_args = typeck.node_args(stage.hir_id); | 0 | accepted | unresolved | The filtered range reports a lower bound of 2 after collection and 0 without it. |
-| [`src-intermediate-collect-rs-948219b83ca9`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5036272740) | src/intermediate_collect.rs:233<br>                        == get_iterator_item_ty(cx, self.vec_iter) => | 0 | open | unresolved |  |
+| [`src-intermediate-collect-rs-948219b83ca9`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5036272740) | src/intermediate_collect.rs:233<br>                        == get_iterator_item_ty(cx, self.vec_iter) => | 0 | accepted | unresolved | The new tests reproduced both missing warnings and now pass for both result types. Full validation passed. |
 | `src-lib-rs-090e23e2d695` | not on a changed line | 0 | dropped | unresolved | The three private modules match this crate's layout, where lib.rs only registers the lint and the helper analyses stay sibling files, so a single importer is... |
 | [`src-lib-rs-4347e4265fdf`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035608993) | src/lib.rs:36<br>mod borrows; | 1 | accepted | resolved (reviewer) | Both checks have one importer and now live there as private helpers. |
 | `src-pure-iterator-rs-636b6fc9edbe` | not on a changed line | 0 | dropped | unresolved | 'Batch(Vecu32)' fails the item-drop check on the outer 'vec::IntoIterBatch', so this chain is not treated as pure and the collect is not removed. |
@@ -46,19 +46,19 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "appealed": false,
       "arbiter_side": "",
       "blocked": 0,
-      "closed_at": "",
+      "closed_at": "2026-12-23T17:46:36.208147+00:00",
       "comment_id": 5036272727,
       "declines": 0,
       "line": 232,
       "path": "src/intermediate_collect.rs",
       "quote": "                    && get_iterator_item_ty(cx, vec_args.type_at(0))",
       "raised_at": "3a8371bd944c2fe0b0dbf0678d16ad0cda4086ea",
-      "reason": "",
+      "reason": "The reduction check keeps the result type and replaces the whole receiver with the original iterator.",
       "recovered": false,
       "resolved": false,
       "resolved_at": "",
       "resolved_by": "",
-      "status": "open",
+      "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87IO7Uq",
       "url": "https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5036272727"
     },
@@ -88,19 +88,19 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "appealed": false,
       "arbiter_side": "",
       "blocked": 0,
-      "closed_at": "",
+      "closed_at": "2026-12-23T17:46:36.208214+00:00",
       "comment_id": 5036272740,
       "declines": 0,
       "line": 233,
       "path": "src/intermediate_collect.rs",
       "quote": "                        == get_iterator_item_ty(cx, self.vec_iter) =>",
       "raised_at": "3a8371bd944c2fe0b0dbf0678d16ad0cda4086ea",
-      "reason": "",
+      "reason": "The new tests reproduced both missing warnings and now pass for both result types. Full validation passed.",
       "recovered": false,
       "resolved": false,
       "resolved_at": "",
       "resolved_by": "",
-      "status": "open",
+      "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87IO7Uz",
       "url": "https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5036272740"
     },
