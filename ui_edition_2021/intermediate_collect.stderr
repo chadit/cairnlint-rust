@@ -1,0 +1,28 @@
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:16:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+   |
+   = note: `#[warn(agent_intermediate_collect)]` on by default
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:31:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:53:14
+   |
+LL |               .collect::<Vec<_>>()
+   |  ______________^
+LL | |             .into_iter()
+   | |________________________^
+
+warning: 3 warnings emitted
+

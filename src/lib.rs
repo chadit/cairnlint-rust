@@ -11,7 +11,7 @@
 //! is declared at `Warn` level, so it never fails the run, and its name starts
 //! with `agent_`, so a caller can keep its findings apart from rustc and clippy
 //! warnings by name alone. A person's plain `cargo dylint` run prints no
-//! agent-only finding. All five lints here are agent-only.
+//! agent-only finding. All six lints here are agent-only.
 //!
 //! A lint takes its tier where `register_lints` registers its pass: above the
 //! `agent_mode` check it is always-on, below it agent-only. Its declaration
@@ -24,12 +24,16 @@ extern crate rustc_ast;
 extern crate rustc_attr_ir;
 extern crate rustc_data_structures;
 extern crate rustc_hir;
+extern crate rustc_hir_typeck;
+extern crate rustc_infer;
 extern crate rustc_lint;
 extern crate rustc_middle;
 extern crate rustc_session;
 extern crate rustc_span;
+extern crate rustc_trait_selection;
 
 mod block;
+mod intermediate_collect;
 mod lone_impl;
 mod lone_param;
 mod passthrough;
@@ -59,6 +63,7 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut rustc_lint
         passthrough::AGENT_PASSTHROUGH,
         lone_param::AGENT_LONE_PARAM,
         stringified_error::AGENT_STRINGIFIED_ERROR,
+        intermediate_collect::AGENT_INTERMEDIATE_COLLECT,
     ]);
     if !agent_mode(sess) {
         return;
@@ -68,6 +73,9 @@ pub fn register_lints(sess: &rustc_session::Session, lint_store: &mut rustc_lint
     lint_store.register_late_lint_pass(Box::new(|_| Box::<passthrough::Passthrough>::default()));
     lint_store.register_late_lint_pass(Box::new(|_| Box::<lone_param::LoneParam>::default()));
     lint_store.register_late_lint_pass(Box::new(|_| Box::new(stringified_error::StringifiedError)));
+    lint_store.register_late_lint_pass(Box::new(|_| {
+        Box::new(intermediate_collect::IntermediateCollect)
+    }));
 }
 
 /// Reports whether any `AGENT_VARS` entry is non-empty. Each entry and its
@@ -88,10 +96,10 @@ fn agent_mode(sess: &rustc_session::Session) -> bool {
     on
 }
 
-/// `#[cfg(test)]` items exist only when tests are compiled, so the test double
-/// and test-code exemptions need a `--test` build of their own. Both suites run
-/// in one test because `dylint_testing` holds a shared lock, and a panic in one
-/// test would surface in the other as a `PoisonError`.
+/// `#[cfg(test)]` items exist only in a `--test` build, and rustc takes one
+/// `--edition` flag, so test code and edition 2021 each need their own suite.
+/// All three run in one test because `dylint_testing` holds a shared lock, and
+/// a panic in one test would surface in the next as a `PoisonError`.
 #[test]
 fn ui_fixtures_emit_expected_diagnostics() {
     // The fixtures expect the agent-only lints, which report only in agent mode.
@@ -103,5 +111,8 @@ fn ui_fixtures_emit_expected_diagnostics() {
         .run();
     dylint_testing::ui::Test::src_base(env!("CARGO_PKG_NAME"), "ui_test_build")
         .rustc_flags(["--edition=2024", "--test"])
+        .run();
+    dylint_testing::ui::Test::src_base(env!("CARGO_PKG_NAME"), "ui_edition_2021")
+        .rustc_flags(["--edition=2021"])
         .run();
 }

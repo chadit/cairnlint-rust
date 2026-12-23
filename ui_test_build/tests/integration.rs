@@ -30,6 +30,14 @@ fn read_input(path: &str) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
 }
 
+fn shifted(ids: &[u32]) -> u32 {
+    ids.iter()
+        .map(|id| *id + 1)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .sum()
+}
+
 #[test]
 fn fixture_starts_clean() {
     assert!(fixture(1).is_ok());
