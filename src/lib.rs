@@ -33,12 +33,10 @@ extern crate rustc_span;
 extern crate rustc_trait_selection;
 
 mod block;
-mod borrows;
 mod intermediate_collect;
 mod lone_impl;
 mod lone_param;
 mod passthrough;
-mod pure_iterator;
 mod stringified_error;
 mod stub_body;
 mod test_code;

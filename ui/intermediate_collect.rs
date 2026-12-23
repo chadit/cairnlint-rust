@@ -1125,4 +1125,20 @@ fn first_owned_pair(pairs: &[(String, &str)]) -> Option<(String, String)> {
         .next()
 }
 
+fn sums_references_after_skip() -> Total {
+    (1_u32..4).collect::<Vec<_>>().iter().skip(1).sum()
+}
+
+fn multiplies_references_after_skip() -> Total {
+    (1_u32..4).collect::<Vec<_>>().iter().skip(1).product()
+}
+
+fn sums_after_skip_into_u32() -> u32 {
+    (1_u32..4).collect::<Vec<_>>().iter().skip(1).sum()
+}
+
+fn multiplies_after_skip_into_u32() -> u32 {
+    (1_u32..4).collect::<Vec<_>>().iter().skip(1).product()
+}
+
 fn main() {}

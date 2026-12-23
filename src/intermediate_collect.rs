@@ -17,12 +17,12 @@
 //!   function whose `impl Trait` return type already allows the lazy iterator
 //!
 //! Removing `collect` and `.iter()` changes `&T` to `T`, so the lint skips stages that keep
-//! a borrow from an item or take a second iterator of `&T`. Direct calls to
-//! `sum` and `product` must accept `T`. Test code and macro output are skipped.
+//! a borrow from an item or take a second iterator of `&T`. If the chain still
+//! yields `&T` at `sum` or `product`, the result type must also accept `T`.
+//! Test code and macro output are skipped.
 //!
 //! Removing `collect::<Vec<u64>>()` can leave an earlier closure without enough
-//! type information. An adapter between `.iter()` and a reduction can hide a
-//! requirement such as `Sum<&T>`. The lint also misses `Send` and `Sync` bounds
+//! type information. The lint also misses `Send` and `Sync` bounds
 //! callers need on a returned `impl Trait` or a future that holds the lazy
 //! iterator across an `await`.
 //!
@@ -38,27 +38,32 @@ use std::ops::ControlFlow;
 
 use clippy_utils::diagnostics::span_lint_hir;
 use clippy_utils::paths::{PathNS, lookup_path_str};
-use clippy_utils::ty::get_iterator_item_ty;
-use clippy_utils::visitors::for_each_expr_without_closures;
+use clippy_utils::res::MaybeResPath;
+use clippy_utils::ty::{
+    get_iterator_item_ty, implements_trait, is_recursively_primitive_type, needs_ordered_drop,
+};
+use clippy_utils::visitors::{for_each_expr, for_each_expr_without_closures};
 use clippy_utils::{get_parent_expr, sym};
 use rustc_attr_ir::lang_items::LangItem;
-use rustc_hir::def::DefKind;
-use rustc_hir::{Expr, ExprKind};
+use rustc_data_structures::fx::FxHashSet;
+use rustc_hir::def::{DefKind, Res};
+use rustc_hir::{BorrowKind, Expr, ExprKind, HirId, Mutability, Node, UnOp};
+use rustc_hir_typeck::expr_use_visitor::{Delegate, ExprUseVisitor, PlaceBase, PlaceWithHirId};
 use rustc_infer::infer::TyCtxtInferExt;
 use rustc_infer::traits::{Obligation, ObligationCause};
 use rustc_lint::{LateContext, LateLintPass, declare_lint, declare_lint_pass};
 use rustc_middle::middle::resolve_bound_vars::ResolvedArg;
+use rustc_middle::mir::FakeReadCause;
+use rustc_middle::ty::adjustment::{Adjust, DerefAdjustKind};
 use rustc_middle::ty::{
-    self, BottomUpFolder, Ty, TyCtxt, TypeFoldable, TypeVisitableExt, Unnormalized,
+    self, BottomUpFolder, Ty, TyCtxt, TypeFoldable, TypeSuperVisitable, TypeVisitable,
+    TypeVisitableExt, TypeVisitor, TypeckResults, Unnormalized,
 };
 use rustc_span::Span;
 use rustc_span::def_id::{DefId, LocalDefId};
+use rustc_trait_selection::infer::InferCtxtExt;
 use rustc_trait_selection::traits::ObligationCtxt;
 
-use crate::borrows::{
-    borrows_owned_place, can_store_borrow, carries_borrow, is_borrowing_let, outer_locals,
-};
-use crate::pure_iterator::is_pure;
 use crate::test_code::is_test_code;
 
 declare_lint! {
@@ -220,9 +225,13 @@ impl<'tcx> Detour<'tcx> {
         let vec_args = typeck.node_args(stage.hir_id);
         let replacement = match iterator_method {
             Some("size_hint") => return false,
-            // A direct reduction has no closure to adjust. Its result type
-            // must accept the items the lazy iterator actually yields.
-            Some("sum" | "product") if self.lends_items && vec_args.type_at(0) == self.vec_iter => {
+            // Adapters like `skip` change the iterator type but keep its items.
+            // The lending stand-in would hide a missing `Sum<T>` or `Product<T>` impl.
+            Some("sum" | "product")
+                if self.lends_items
+                    && get_iterator_item_ty(cx, vec_args.type_at(0))
+                        == get_iterator_item_ty(cx, self.vec_iter) =>
+            {
                 self.lazy_iter
             }
             _ => self.stand_in,
@@ -432,4 +441,302 @@ fn captured_lifetimes(tcx: TyCtxt<'_>, opaque: DefId) -> Vec<DefId> {
             _ => None,
         })
         .collect()
+}
+
+/// Type checking erases lifetimes, so even a `'static` borrow can look local.
+fn carries_borrow(ty: Ty<'_>) -> bool {
+    ty.visit_with(&mut BorrowFinder).is_break()
+}
+
+struct BorrowFinder;
+
+impl<'tcx> TypeVisitor<TyCtxt<'tcx>> for BorrowFinder {
+    type Result = ControlFlow<()>;
+
+    fn visit_ty(&mut self, ty: Ty<'tcx>) -> ControlFlow<()> {
+        match *ty.kind() {
+            // The type of a closure or function also spells out its signature,
+            // and a lifetime there is not a borrow it holds.
+            ty::Closure(_, args) => args.as_closure().upvar_tys().visit_with(self),
+            ty::FnDef(..) => ControlFlow::Continue(()),
+            _ => ty.super_visit_with(self),
+        }
+    }
+
+    fn visit_region(&mut self, _: ty::Region<'tcx>) -> ControlFlow<()> {
+        ControlFlow::Break(())
+    }
+}
+
+/// True when a closure captures something that could store a borrow. A capture
+/// it only reads, such as a `HashSet<&str>` behind `contains`, cannot.
+fn can_store_borrow(cx: &LateContext<'_>, closure: DefId) -> bool {
+    let Some(closure) = closure.as_local() else {
+        return true;
+    };
+    cx.tcx.closure_captures(closure).iter().any(|capture| {
+        let ty = capture.place.ty();
+        let is_read_only = matches!(
+            capture.info.capture_kind,
+            ty::UpvarCapture::ByRef(ty::BorrowKind::Immutable)
+        ) && ty.is_freeze(cx.tcx, cx.typing_env());
+        !is_read_only && carries_borrow(ty)
+    })
+}
+
+/// Returns the locals `expr` names that are bound outside it, so a closure's own
+/// parameters and bindings are left out.
+fn outer_locals<'tcx>(cx: &LateContext<'tcx>, expr: &'tcx Expr<'tcx>) -> FxHashSet<HirId> {
+    let mut locals = FxHashSet::default();
+    for_each_expr(cx.tcx, expr, |part| {
+        locals.extend(part.res_local_id());
+        ControlFlow::<()>::Continue(())
+    });
+    locals.retain(|&local| {
+        !cx.tcx
+            .hir_parent_id_iter(local)
+            .any(|parent| parent == expr.hir_id)
+    });
+    locals
+}
+
+/// A parameter is left out because whatever it borrows from outlives the body.
+fn is_borrowing_let(cx: &LateContext<'_>, local: HirId) -> bool {
+    let is_param = cx
+        .tcx
+        .hir_parent_iter(local)
+        .find(|(_, node)| !matches!(node, Node::Pat(_) | Node::PatField(_)))
+        .is_some_and(|(_, node)| matches!(node, Node::Param(_)));
+    !is_param && carries_borrow(cx.typeck_results().node_type(local))
+}
+
+/// A returned lazy iterator cannot borrow locals, owned parameters, or
+/// temporaries because the function drops them before the caller can iterate.
+fn borrows_owned_place<'tcx>(
+    cx: &LateContext<'tcx>,
+    owner: LocalDefId,
+    expr: &'tcx Expr<'tcx>,
+) -> bool {
+    if outer_locals(cx, expr)
+        .iter()
+        .any(|&local| is_borrowing_let(cx, local))
+    {
+        return true;
+    }
+    let mut borrows = OwnedPlaceBorrows { found: false };
+    let Ok(()) = ExprUseVisitor::for_clippy(cx, owner, &mut borrows).walk_expr(expr);
+    borrows.found
+}
+
+struct OwnedPlaceBorrows {
+    found: bool,
+}
+
+impl<'tcx> Delegate<'tcx> for OwnedPlaceBorrows {
+    fn borrow(&mut self, place: &PlaceWithHirId<'tcx>, _: HirId, _: ty::BorrowKind) {
+        let is_static = matches!(place.place.base, PlaceBase::StaticItem);
+        // A place reached through a reference belongs to whoever lent it.
+        let is_lent = place.place.deref_tys().any(Ty::is_ref);
+        self.found |= !is_static && !is_lent;
+    }
+
+    // The default counts a copy as a borrow, but a copy leaves nothing borrowed.
+    fn copy(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn consume(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn use_cloned(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn mutate(&mut self, _: &PlaceWithHirId<'tcx>, _: HirId) {}
+
+    fn fake_read(&mut self, _: &PlaceWithHirId<'tcx>, _: FakeReadCause, _: HirId) {}
+}
+
+/// The iterator type includes adapters bound to locals, so it can reveal
+/// side effects outside the expression that calls `collect`.
+fn is_pure<'tcx>(cx: &LateContext<'tcx>, iterator: Ty<'tcx>) -> bool {
+    iterator.visit_with(&mut EffectFinder { cx }).is_continue()
+}
+
+struct EffectFinder<'a, 'tcx> {
+    cx: &'a LateContext<'tcx>,
+}
+
+impl<'tcx> TypeVisitor<TyCtxt<'tcx>> for EffectFinder<'_, 'tcx> {
+    type Result = ControlFlow<()>;
+
+    fn visit_ty(&mut self, ty: Ty<'tcx>) -> ControlFlow<()> {
+        let pure = match *ty.kind() {
+            // The arguments of these two name the types they work on, not
+            // iterators they run.
+            ty::Closure(id, _) => return keep_going(is_pure_closure(self.cx, id)),
+            ty::FnDef(id, _) => return keep_going(is_pure_fn(self.cx, id)),
+            ty::FnPtr(..) => false,
+            ty::Param(_) | ty::Alias(..) | ty::Dynamic(..) => !is_callable(self.cx, ty),
+            _ => true,
+        };
+        keep_going(pure && iterates_quietly(self.cx, ty))?;
+        ty.super_visit_with(self)
+    }
+}
+
+fn keep_going(pure: bool) -> ControlFlow<()> {
+    if pure {
+        ControlFlow::Continue(())
+    } else {
+        ControlFlow::Break(())
+    }
+}
+
+fn is_callable<'tcx>(cx: &LateContext<'tcx>, ty: Ty<'tcx>) -> bool {
+    let Some(fn_once) = cx.tcx.lang_items().fn_once_trait() else {
+        return true;
+    };
+    let (infcx, param_env) = cx.tcx.infer_ctxt().build_with_typing_env(cx.typing_env());
+    let arguments = infcx.next_ty_var(rustc_span::DUMMY_SP);
+    infcx
+        .type_implements_trait(fn_once, [ty, arguments], param_env)
+        .may_apply()
+}
+
+/// True for a type that is not iterated at all, and for one whose iterator is a
+/// standard in-memory one, other than `ExtractIf`, over items with no `Drop`
+/// impl to run.
+fn iterates_quietly<'tcx>(cx: &LateContext<'tcx>, ty: Ty<'tcx>) -> bool {
+    let implements = |name| {
+        cx.tcx
+            .get_diagnostic_item(name)
+            .filter(|&id| implements_trait(cx, ty, id, &[]))
+    };
+    let iterator = if implements(sym::Iterator).is_some() {
+        Some(ty)
+    } else if let Some(into_iterator) = implements(sym::IntoIterator) {
+        // `flat_map` and `flatten` hold a collection and run the iterator it
+        // turns into.
+        cx.get_associated_type(ty, into_iterator, sym::IntoIter)
+    } else {
+        return true;
+    };
+    iterator.is_some_and(|iterator| {
+        iterator
+            .ty_adt_def()
+            .is_some_and(|adt| is_in_memory_module(cx, adt.did()) && !is_extract_if(cx, adt.did()))
+            && get_iterator_item_ty(cx, iterator).is_some_and(|item| !runs_drop_impl(cx, item))
+    })
+}
+
+/// An adapter such as `map` or `filter` drops the items it consumes or rejects,
+/// so a lazy chain would run their `Drop` impl between the later stages. A
+/// generic item gets the benefit of the doubt.
+fn runs_drop_impl<'tcx>(cx: &LateContext<'tcx>, item: Ty<'tcx>) -> bool {
+    !item.has_param() && needs_ordered_drop(cx, item)
+}
+
+/// An iterator from `core`, `alloc`, or `std::collections` does no I/O of its
+/// own. The rest of `std` has ones such as `io::Lines` and `mpsc::Iter`, where
+/// `next` reads a file or takes a message.
+fn is_in_memory_module(cx: &LateContext<'_>, id: DefId) -> bool {
+    match cx.tcx.crate_name(id.krate) {
+        sym::core | sym::alloc => true,
+        sym::std => cx
+            .tcx
+            .def_path(id)
+            .data
+            .first()
+            .and_then(|module| module.data.get_opt_name())
+            .is_some_and(|module| module.as_str() == "collections"),
+        _ => false,
+    }
+}
+
+/// Every standard collection names its `extract_if` iterator `ExtractIf`. It
+/// removes each match as it advances, so stopping early would leave the rest of
+/// the matches in the collection.
+fn is_extract_if(cx: &LateContext<'_>, id: DefId) -> bool {
+    cx.tcx.item_name(id).as_str() == "ExtractIf"
+}
+
+fn is_pure_closure(cx: &LateContext<'_>, id: DefId) -> bool {
+    let Some(local_id) = id.as_local() else {
+        return false;
+    };
+    let typeck = cx.tcx.typeck(local_id);
+    let body = cx.tcx.hir_body_owned_by(local_id);
+    for_each_expr_without_closures(body.value, |expr| {
+        keep_going(is_pure_step(cx, typeck, expr))
+    })
+    .is_none()
+}
+
+/// Judges one expression on its own, since the caller visits every expression
+/// inside it too.
+fn is_pure_step<'tcx>(
+    cx: &LateContext<'tcx>,
+    typeck: &TypeckResults<'tcx>,
+    expr: &Expr<'tcx>,
+) -> bool {
+    let is_primitive =
+        |operand: &Expr<'_>| is_recursively_primitive_type(typeck.expr_ty(operand).peel_refs());
+    let runs_deref_impl = typeck
+        .expr_adjustments(expr)
+        .iter()
+        .any(|step| matches!(step.kind, Adjust::Deref(DerefAdjustKind::Overloaded(_))));
+    if runs_deref_impl {
+        return false;
+    }
+    match expr.kind {
+        ExprKind::Lit(_)
+        | ExprKind::Field(..)
+        | ExprKind::Tup(_)
+        | ExprKind::Array(_)
+        | ExprKind::Repeat(..)
+        | ExprKind::Struct(..)
+        | ExprKind::Cast(..)
+        | ExprKind::DropTemps(_)
+        | ExprKind::Block(..)
+        | ExprKind::Let(_)
+        | ExprKind::If(..)
+        | ExprKind::Match(..)
+        | ExprKind::AddrOf(BorrowKind::Ref, Mutability::Not, _) => true,
+        ExprKind::Path(ref path) => !matches!(
+            typeck.qpath_res(path, expr.hir_id),
+            Res::Def(
+                DefKind::Static {
+                    mutability: Mutability::Mut,
+                    ..
+                },
+                _
+            )
+        ),
+        // A raw pointer can point at memory that something else changes.
+        ExprKind::Unary(UnOp::Deref, pointer) => typeck.expr_ty(pointer).is_ref(),
+        ExprKind::Unary(_, operand) => is_primitive(operand),
+        ExprKind::Binary(_, left, right) => is_primitive(left) && is_primitive(right),
+        ExprKind::Index(..) => !typeck.is_method_call(expr),
+        ExprKind::Call(callee, _) => {
+            matches!(*typeck.expr_ty(callee).kind(), ty::FnDef(id, _) if is_pure_fn(cx, id))
+        }
+        ExprKind::MethodCall(..) => typeck
+            .type_dependent_def_id(expr.hir_id)
+            .is_some_and(|id| is_pure_fn(cx, id)),
+        _ => false,
+    }
+}
+
+/// A tuple struct or variant constructor, or a conversion that builds one value
+/// from another. `From` is here because the blanket `Into` impl only calls it.
+fn is_pure_fn(cx: &LateContext<'_>, id: DefId) -> bool {
+    if matches!(cx.tcx.def_kind(id), DefKind::Ctor(..)) {
+        return true;
+    }
+    let Some(owner) = cx.tcx.trait_of_assoc(id) else {
+        return false;
+    };
+    cx.tcx.is_lang_item(id, LangItem::CloneFn)
+        || (cx.tcx.is_diagnostic_item(sym::ToOwned, owner)
+            && cx.tcx.item_name(id).as_str() == "to_owned")
+        || matches!(
+            cx.tcx.get_diagnostic_name(owner),
+            Some(sym::ToString | sym::Into | sym::From)
+        )
 }
