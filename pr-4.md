@@ -5,10 +5,10 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
 
 | Finding | Where | Declines | Disposition | State | Last answer |
 | --- | --- | --- | --- | --- | --- |
-| [`src-intermediate-collect-rs-007ed0cd32ee`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035903091) | src/intermediate_collect.rs:225<br>            Some("sum" \| "product") if self.lends_items && vec_args.type_at(0) == self.vec_iter => { | 0 | accepted | unresolved | The trait check now uses the original iterator for direct reductions. |
+| [`src-intermediate-collect-rs-007ed0cd32ee`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035903091) | src/intermediate_collect.rs:225<br>            Some("sum" \| "product") if self.lends_items && vec_args.type_at(0) == self.vec_iter => { | 0 | accepted | resolved (reviewer) | The lint checks the owned item type after adapters that preserve the borrowed item type. |
 | [`src-intermediate-collect-rs-67bbef57499e`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035608951) | src/intermediate_collect.rs:215<br>        let vec_args = typeck.node_args(stage.hir_id); | 0 | accepted | unresolved | The filtered range reports a lower bound of 2 after collection and 0 without it. |
 | `src-lib-rs-090e23e2d695` | not on a changed line | 0 | dropped | unresolved | The three private modules match this crate's layout, where lib.rs only registers the lint and the helper analyses stay sibling files, so a single importer is... |
-| [`src-lib-rs-4347e4265fdf`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035608993) | src/lib.rs:36<br>mod borrows; | 1 | declined | unresolved | The Rust module rule calls for one responsibility per module, and these checks have separate jobs even with one caller. |
+| [`src-lib-rs-4347e4265fdf`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035608993) | src/lib.rs:36<br>mod borrows; | 1 | accepted | unresolved | Both checks have one importer and now live there as private helpers. |
 | `src-pure-iterator-rs-636b6fc9edbe` | not on a changed line | 0 | dropped | unresolved | 'Batch(Vecu32)' fails the item-drop check on the outer 'vec::IntoIterBatch', so this chain is not treated as pure and the collect is not removed. |
 | [`src-pure-iterator-rs-c43e65e45516`](https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035608943) | src/pure_iterator.rs:210<br>    cx.tcx.is_lang_item(owner, LangItem::Clone) | 0 | accepted | resolved (reviewer) | The mutating methods now prevent the warning when a lazy chain could skip writes. |
 
@@ -30,11 +30,11 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "path": "src/intermediate_collect.rs",
       "quote": "            Some(\"sum\" | \"product\") if self.lends_items && vec_args.type_at(0) == self.vec_iter => {",
       "raised_at": "59290428cf398fb23adedba1508096043bf3c0f4",
-      "reason": "The trait check now uses the original iterator for direct reductions.",
+      "reason": "The lint checks the owned item type after adapters that preserve the borrowed item type.",
       "recovered": false,
-      "resolved": false,
-      "resolved_at": "",
-      "resolved_by": "",
+      "resolved": true,
+      "resolved_at": "3a8371bd944c2fe0b0dbf0678d16ad0cda4086ea",
+      "resolved_by": "reviewer",
       "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87IOGIa",
       "url": "https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035903091"
@@ -86,19 +86,19 @@ What each finding on this PR was answered with. A finding declined 2 times goes 
       "appealed": false,
       "arbiter_side": "",
       "blocked": 0,
-      "closed_at": "",
+      "closed_at": "2026-12-23T17:16:20.465961+00:00",
       "comment_id": 5035608993,
       "declines": 1,
       "line": 36,
       "path": "src/lib.rs",
       "quote": "mod borrows;",
       "raised_at": "c5fc2ab5912fc3cd84e2ffc2c3a2a01a2ba5f3cd",
-      "reason": "The Rust module rule calls for one responsibility per module, and these checks have separate jobs even with one caller.",
+      "reason": "Both checks have one importer and now live there as private helpers.",
       "recovered": false,
       "resolved": false,
       "resolved_at": "",
       "resolved_by": "",
-      "status": "declined",
+      "status": "accepted",
       "thread_id": "PRRT_kwDOV0wAQ87INbOK",
       "url": "https://github.com/chadit/cairnlint-rust/pull/4#discussion_r5035608993"
     },
