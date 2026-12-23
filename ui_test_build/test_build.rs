@@ -77,6 +77,14 @@ fn read_input(path: &str) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
 }
 
+fn shifted(ids: &[u32]) -> u32 {
+    ids.iter()
+        .map(|id| *id + 1)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .sum()
+}
+
 #[test]
 fn labels_twice() {
     assert_eq!(label("a", true), "A");
@@ -122,6 +130,14 @@ mod tests {
 
     fn read_input(path: &str) -> Result<String, String> {
         std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
+    }
+
+    fn shifted(ids: &[u32]) -> u32 {
+        ids.iter()
+            .map(|id| *id + 1)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .sum()
     }
 
     fn titled(name: &str, strict: bool) -> String {

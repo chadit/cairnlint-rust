@@ -3,6 +3,8 @@
 //! `// eval: clean <lint>` line above a near miss it must leave alone.
 #![allow(dead_code, unused_variables)]
 
+use std::collections::HashMap;
+
 // eval: flag agent_lone_impl
 trait Storer {
     fn load(&self, id: &str) -> usize;
@@ -133,6 +135,28 @@ pub fn titles() -> [String; 2] {
 fn read_settings(path: &str) -> Result<String, String> {
     // eval: flag agent_stringified_error
     std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
+}
+
+fn labels(names: &[&str]) -> impl Iterator<Item = String> {
+    names
+        .iter()
+        .map(|name| name.to_string())
+        // eval: flag agent_intermediate_collect
+        .collect::<Vec<_>>()
+        .into_iter()
+}
+
+fn drop_odd(ids: &mut HashMap<u32, String>) {
+    ids.keys()
+        .copied()
+        .filter(|id| id % 2 == 1)
+        // Removing from `ids` needs the borrow that `keys` holds to end first.
+        // eval: clean agent_intermediate_collect
+        .collect::<Vec<_>>()
+        .into_iter()
+        .for_each(|id| {
+            ids.remove(&id);
+        });
 }
 
 // Like argh's `FromArgValue`, the trait fixes the error type to `String`, so

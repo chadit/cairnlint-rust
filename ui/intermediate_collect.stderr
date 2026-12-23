@@ -1,0 +1,280 @@
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:15:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+   |
+   = note: `#[warn(agent_intermediate_collect)]` on by default
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:36:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:68:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:111:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:128:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<std::option::Option<u32>>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:189:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:214:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<usize>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:284:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:405:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:424:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:441:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<T>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:447:27
+   |
+LL |     items.iter().cloned().collect::<Vec<_>>().into_iter().max()
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:518:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:566:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:586:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:605:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:621:43
+   |
+LL |     if let Some(id) = ids.iter().copied().collect::<Vec<_>>().into_iter().next() {
+   |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:627:19
+   |
+LL |     ids.drain(..).collect::<Vec<_>>().into_iter().sum()
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:634:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:646:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:656:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:668:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:712:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<&str>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:731:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<&str>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:740:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<std::string::String>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:773:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:817:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:827:25
+   |
+LL |     ids.iter().copied().collect::<Vec<_>>().into_iter()
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:844:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:860:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:870:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:885:25
+   |
+LL |     IDS.iter().copied().collect::<Vec<_>>().into_iter()
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:904:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<&str>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:912:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:941:34
+   |
+LL |         self.ids.iter().copied().collect::<Vec<_>>().into_iter()
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:1004:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: 36 warnings emitted
+

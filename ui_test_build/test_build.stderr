@@ -28,6 +28,16 @@ LL |     std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))
    |
    = note: `#[warn(agent_stringified_error)]` on by default
 
+warning: this chain collects into `std::vec::Vec<u32>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/test_build.rs:83:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+   |
+   = note: `#[warn(agent_intermediate_collect)]` on by default
+
 warning: type `Holder` wraps one field and its only method forwards; callers can hold the wrapped value directly
   --> $DIR/test_build.rs:66:8
    |
@@ -44,5 +54,5 @@ LL | fn label(name: &str, strict: bool) -> String {
    |
    = note: `#[warn(agent_lone_param)]` on by default
 
-warning: 6 warnings emitted
+warning: 7 warnings emitted
 
