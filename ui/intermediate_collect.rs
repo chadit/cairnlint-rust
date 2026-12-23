@@ -1141,4 +1141,36 @@ fn multiplies_after_skip_into_u32() -> u32 {
     (1_u32..4).collect::<Vec<_>>().iter().skip(1).product()
 }
 
+fn sums_filtered_references() -> Total {
+    (1_u32..4)
+        .collect::<Vec<_>>()
+        .iter()
+        .filter(|number| number.is_power_of_two())
+        .sum()
+}
+
+fn sums_filtered_references_twin() -> u32 {
+    (1_u32..4)
+        .collect::<Vec<_>>()
+        .iter()
+        .filter(|number| number.is_power_of_two())
+        .sum()
+}
+
+fn multiplies_references_after_take_while() -> Total {
+    (1_u32..4)
+        .collect::<Vec<_>>()
+        .iter()
+        .take_while(|number| **number < 3)
+        .product()
+}
+
+fn multiplies_references_after_take_while_twin() -> u32 {
+    (1_u32..4)
+        .collect::<Vec<_>>()
+        .iter()
+        .take_while(|number| **number < 3)
+        .product()
+}
+
 fn main() {}

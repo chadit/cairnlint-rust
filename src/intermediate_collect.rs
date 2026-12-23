@@ -223,20 +223,20 @@ impl<'tcx> Detour<'tcx> {
             .is_some_and(|owner| cx.tcx.is_diagnostic_item(sym::Iterator, owner))
             .then_some(name.as_str());
         let vec_args = typeck.node_args(stage.hir_id);
-        let replacement = match iterator_method {
+        let lazy_args = match iterator_method {
             Some("size_hint") => return false,
-            // Adapters like `skip` change the iterator type but keep its items.
             // The lending stand-in would hide a missing `Sum<T>` or `Product<T>` impl.
+            // Earlier stages already passed their checks. Rebuilding `filter` over
+            // the lazy iterator would leave its predicate expecting `&&T` instead of `&T`.
             Some("sum" | "product")
                 if self.lends_items
                     && get_iterator_item_ty(cx, vec_args.type_at(0))
                         == get_iterator_item_ty(cx, self.vec_iter) =>
             {
-                self.lazy_iter
+                cx.tcx.mk_args(&[self.lazy_iter.into(), vec_args[1]])
             }
-            _ => self.stand_in,
+            _ => self.without_vec(cx.tcx, vec_args),
         };
-        let lazy_args = replace_ty(cx.tcx, vec_args, self.vec_iter, replacement);
         // A method that does not name the iterator among its type arguments
         // belongs to the iterator's own type, as `vec::IntoIter::as_slice` does.
         if lazy_args == vec_args {

@@ -308,5 +308,21 @@ warning: this chain collects into `std::vec::Vec<u32>` only for `iter` to turn i
 LL |     (1_u32..4).collect::<Vec<_>>().iter().skip(1).product()
    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-warning: 41 warnings emitted
+warning: this chain collects into `std::vec::Vec<u32>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:1154:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:1170:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .iter()
+   | |_______________^
+
+warning: 43 warnings emitted
 
