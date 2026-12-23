@@ -276,5 +276,25 @@ LL |           .collect::<Vec<_>>()
 LL | |         .into_iter()
    | |____________________^
 
-warning: 36 warnings emitted
+warning: this chain collects into `std::vec::Vec<u32>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:1112:16
+   |
+LL |     (1_u32..4).collect::<Vec<_>>().iter().sum()
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<u32>` only for `iter` to turn it back into an iterator; drop both calls, and let the later stages take each item by value
+  --> $DIR/intermediate_collect.rs:1116:16
+   |
+LL |     (1_u32..4).collect::<Vec<_>>().iter().product()
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: this chain collects into `std::vec::Vec<(std::string::String, std::string::String)>` only for `into_iter` to turn it back into an iterator; drop both calls
+  --> $DIR/intermediate_collect.rs:1123:10
+   |
+LL |           .collect::<Vec<_>>()
+   |  __________^
+LL | |         .into_iter()
+   | |____________________^
+
+warning: 39 warnings emitted
 

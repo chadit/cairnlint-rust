@@ -207,9 +207,11 @@ fn is_pure_fn(cx: &LateContext<'_>, id: DefId) -> bool {
     let Some(owner) = cx.tcx.trait_of_assoc(id) else {
         return false;
     };
-    cx.tcx.is_lang_item(owner, LangItem::Clone)
+    cx.tcx.is_lang_item(id, LangItem::CloneFn)
+        || (cx.tcx.is_diagnostic_item(sym::ToOwned, owner)
+            && cx.tcx.item_name(id).as_str() == "to_owned")
         || matches!(
             cx.tcx.get_diagnostic_name(owner),
-            Some(sym::ToString | sym::ToOwned | sym::Into | sym::From)
+            Some(sym::ToString | sym::Into | sym::From)
         )
 }

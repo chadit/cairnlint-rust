@@ -1045,4 +1045,84 @@ fn consumed_by_macro(ids: &[u32]) -> u32 {
     total!(ids.iter().copied().collect::<Vec<_>>())
 }
 
+fn updates_last_with_clone_from(last: &mut u32) -> u32 {
+    (1..4)
+        .map(|number| {
+            last.clone_from(&number);
+            number
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .take(1)
+        .sum()
+}
+
+fn updates_last_with_clone_into(last: &mut u32) -> u32 {
+    (1_u32..4)
+        .map(|number| {
+            number.clone_into(last);
+            number
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .take(1)
+        .sum()
+}
+
+fn filtered_bounds() -> (usize, Option<usize>) {
+    (0..4)
+        .filter(|number| *number < 2)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .size_hint()
+}
+
+fn filtered_bounds_after_skip() -> (usize, Option<usize>) {
+    (0..4)
+        .filter(|number| *number < 2)
+        .collect::<Vec<_>>()
+        .iter()
+        .skip(1)
+        .size_hint()
+}
+
+struct Total(u32);
+
+impl<'a> std::iter::Sum<&'a u32> for Total {
+    fn sum<I: Iterator<Item = &'a u32>>(numbers: I) -> Self {
+        Self(numbers.sum())
+    }
+}
+
+impl<'a> std::iter::Product<&'a u32> for Total {
+    fn product<I: Iterator<Item = &'a u32>>(numbers: I) -> Self {
+        Self(numbers.product())
+    }
+}
+
+fn sums_references_only() -> Total {
+    (1_u32..4).collect::<Vec<_>>().iter().sum()
+}
+
+fn multiplies_references_only() -> Total {
+    (1_u32..4).collect::<Vec<_>>().iter().product()
+}
+
+fn sums_references_only_twin() -> u32 {
+    (1_u32..4).collect::<Vec<_>>().iter().sum()
+}
+
+fn multiplies_references_only_twin() -> u32 {
+    (1_u32..4).collect::<Vec<_>>().iter().product()
+}
+
+fn first_owned_pair(pairs: &[(String, &str)]) -> Option<(String, String)> {
+    pairs
+        .iter()
+        .map(|(key, value)| (key.clone(), (*value).to_owned()))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .next()
+}
+
 fn main() {}

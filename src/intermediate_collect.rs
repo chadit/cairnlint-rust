@@ -3,29 +3,28 @@
 //! The `Vec` is allocated, filled, and read once, and the chain does the same
 //! work without it.
 //!
-//! A text search for that pair also finds collects that do a job, so the lint
-//! asks what each one is for and stays quiet when:
+//! The lint skips chains that may need the `Vec` for any of these reasons.
 //!
 //! - the chain before it can have a side effect, such as spawning a thread,
 //!   because a lazy chain would interleave that effect with the later stages
 //! - a later stage needs something only the `Vec`'s iterator has, such as
 //!   `DoubleEndedIterator` for `rev()`
+//! - a stage reads `size_hint()`, because collecting can narrow the bounds
+//!   to the exact number of items
 //! - a later stage names a local the chain before it also names, because the
 //!   lazy iterator would still borrow it
 //! - the iterator leaves the expression, other than as the final expression of a
 //!   function whose `impl Trait` return type already allows the lazy iterator
 //!
-//! With `.iter()` the later stages see `&T`, and without the collect they see
-//! `T`, so the lint also stays quiet when one of them keeps a borrow from an
-//! item or takes a second iterator of `&T`. Test code and macro output are
-//! skipped.
+//! Removing `collect` and `.iter()` changes `&T` to `T`, so the lint skips stages that keep
+//! a borrow from an item or take a second iterator of `&T`. Direct calls to
+//! `sum` and `product` must accept `T`. Test code and macro output are skipped.
 //!
-//! Known problems: `collect::<Vec<u64>>()` can be the only place a chain names
-//! its item type, so a closure before it may need that type once the collect is
-//! gone. After `.iter()`, a later stage can need a trait that is implemented only
-//! for `&T`, such as `Sum<&T>`. Nothing checks whether a caller needs a returned
-//! `impl Trait` to be `Send` or `Sync`, or whether a future that holds the lazy
-//! iterator across an `await` still is.
+//! Removing `collect::<Vec<u64>>()` can leave an earlier closure without enough
+//! type information. An adapter between `.iter()` and a reduction can hide a
+//! requirement such as `Sum<&T>`. The lint also misses `Send` and `Sync` bounds
+//! callers need on a returned `impl Trait` or a future that holds the lazy
+//! iterator across an `await`.
 //!
 //! The side effect check does not see a panic. It misses a `Drop` impl on a value
 //! that a closure captures or builds, and on the half of each entry that
@@ -212,8 +211,23 @@ impl<'tcx> Detour<'tcx> {
         let Some(method_id) = typeck.type_dependent_def_id(stage.hir_id) else {
             return false;
         };
+        let name = cx.tcx.item_name(method_id);
+        let iterator_method = cx
+            .tcx
+            .trait_of_assoc(method_id)
+            .is_some_and(|owner| cx.tcx.is_diagnostic_item(sym::Iterator, owner))
+            .then_some(name.as_str());
         let vec_args = typeck.node_args(stage.hir_id);
-        let lazy_args = self.without_vec(cx.tcx, vec_args);
+        let replacement = match iterator_method {
+            Some("size_hint") => return false,
+            // A direct reduction has no closure to adjust. Its result type
+            // must accept the items the lazy iterator actually yields.
+            Some("sum" | "product") if self.lends_items && vec_args.type_at(0) == self.vec_iter => {
+                self.lazy_iter
+            }
+            _ => self.stand_in,
+        };
+        let lazy_args = replace_ty(cx.tcx, vec_args, self.vec_iter, replacement);
         // A method that does not name the iterator among its type arguments
         // belongs to the iterator's own type, as `vec::IntoIter::as_slice` does.
         if lazy_args == vec_args {
